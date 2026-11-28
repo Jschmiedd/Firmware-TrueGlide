@@ -55,6 +55,7 @@
 #include "fc/runtime_config.h"
 
 #include "sensors/sensors.h"
+#include "sensors/baro_step_filter.h"
 
 #include "scheduler/scheduler.h"
 
@@ -170,6 +171,10 @@ void pgResetFn_barometerConfig(barometerConfig_t *barometerConfig)
 
 #define NUM_CALIBRATION_CYCLES   100        // 10 seconds init_delay + 100 * 25 ms = 12.5 seconds before valid baro altitude
 #define NUM_GROUND_LEVEL_CYCLES   10        // calibrate baro to new ground level (10 * 25 ms = ~250 ms non blocking)
+
+// TrueGlide: plausible pressure range, about +9000 m to -1400 m (standard atmosphere)
+#define BARO_PRESSURE_MIN_PA   30000
+#define BARO_PRESSURE_MAX_PA  120000
 
 static uint16_t calibrationCycles = 0;      // baro calibration = get new ground pressure value
 static uint16_t calibrationCycleCount = 0;
@@ -436,6 +441,9 @@ static float pressureToAltitude(const float pressure)
 
 static void performBaroCalibrationCycle(const float altitude);
 
+// TrueGlide: impossible altitude steps are dropped (sensors/baro_step_filter.c, unit test baro_step_filter_unittest)
+static baroStepFilter_t baroStepFilter;
+
 uint32_t baroUpdate(timeUs_t currentTimeUs)
 {
     static timeUs_t baroStateDurationUs[BARO_STATE_COUNT];
@@ -447,16 +455,26 @@ uint32_t baroUpdate(timeUs_t currentTimeUs)
 
     DEBUG_SET(DEBUG_BARO, 0, state);
 
-    if (busBusy(&baro.dev.dev, NULL)) {
+    // TrueGlide: an I2C transfer aborted by a bus error (AF/BERR/ARLO/OVR) still ends with the bus free, and the
+    // sample buffer then holds a mix of old and missing bytes; such a cycle is not used (the driver used to accept it)
+    static bool cycleBusError = false;
+    static uint16_t busErrorCount = 0;
+    static uint16_t rejectedRun = 0;   // TrueGlide (audit du 07/11/2026, F8)
+    bool busError = false;
+    if (busBusy(&baro.dev.dev, &busError)) {
         // If the bus is busy, simply return to have another go later
         schedulerIgnoreTaskStateTime();
         return sleepTime;
+    }
+    if (busError) {
+        cycleBusError = true;
     }
 
     switch (state) {
         default:
         case BARO_STATE_TEMPERATURE_START:
             cycleStartUs = currentTimeUs;
+            cycleBusError = false;
             baro.dev.start_ut(&baro.dev);
             state = BARO_STATE_TEMPERATURE_READ;
             sleepTime = baro.dev.ut_delay;
@@ -481,6 +499,9 @@ uint32_t baroUpdate(timeUs_t currentTimeUs)
             break;
 
         case BARO_STATE_PRESSURE_START:
+            if (baro.dev.combined_read) {
+                cycleBusError = false;
+            }
             baro.dev.start_up(&baro.dev);
             state = BARO_STATE_PRESSURE_READ;
             sleepTime = baro.dev.up_delay;
@@ -506,7 +527,16 @@ uint32_t baroUpdate(timeUs_t currentTimeUs)
             baro.dev.calculate(&baro.pressure, &baro.temperature);
 
             // If baro.pressure is invalid then skip altitude counting / call of calibration cycle
-            if (baro.pressure > 0) {
+            // TrueGlide: a pressure outside what can exist where a drone flies (corrupted sample, seen as -65 km
+            // on a SpeedyBee F405 Mini DPS310) is invalid too, so it can't shift the ground level or the altitude
+            if (cycleBusError && busErrorCount < UINT16_MAX) {
+                busErrorCount++;
+            }
+            const bool accepted = !cycleBusError && baro.pressure >= BARO_PRESSURE_MIN_PA
+                && baro.pressure <= BARO_PRESSURE_MAX_PA
+                && baroStepFilterAccept(&baroStepFilter, pressureToAltitude(baro.pressure));
+            if (accepted) {
+                rejectedRun = 0;
                 const float altitude = pressureToAltitude(baro.pressure);
                 if (baroIsCalibrated()) {
                     // zero baro altitude
@@ -521,12 +551,19 @@ uint32_t baroUpdate(timeUs_t currentTimeUs)
                 if (!baroIsCalibrated()) {
                     baro.altitude = 0.0f;
                 }
+                // TrueGlide (audit du 07/11/2026, F8) : mesures rejetées d'affilée (altitude figée) : visible dans
+                // debug BARO[5]
+                if (rejectedRun < UINT16_MAX) {
+                    rejectedRun++;
+                }
             }
 
             if (debugMode == DEBUG_BARO) {
                 DEBUG_SET(DEBUG_BARO, 1, lrintf(baro.pressure / 100.0f));   // hPa
                 DEBUG_SET(DEBUG_BARO, 2, baro.temperature);                 // c°C
                 DEBUG_SET(DEBUG_BARO, 3, lrintf(baro.altitude));            // cm
+                DEBUG_SET(DEBUG_BARO, 4, busErrorCount);                    // TrueGlide: cycles dropped on an I2C error
+                DEBUG_SET(DEBUG_BARO, 5, rejectedRun);                      // TrueGlide: rejected samples in a row
             }
 
             if (baro.dev.combined_read) {

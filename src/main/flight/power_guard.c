@@ -109,6 +109,16 @@ void powerGuardStep(powerGuardState_t *state, const powerGuardLimits_t *limits,
     state->currentCap = constrainf(state->currentCap, floor, 1.0f);
 }
 
+float powerGuardCapWithHoverFloor(float cap, float hoverFraction)
+{
+    return MAX(cap, constrainf(hoverFraction, 0.0f, 1.0f));
+}
+
+bool powerGuardCapAllowed(bool gpsRescue, bool failsafe, bool missionRescueDescent)
+{
+    return !gpsRescue && !failsafe && !missionRescueDescent;
+}
+
 bool powerGuardIsEnabled(void)
 {
     return powerGuardConfig()->esc_temp_limit > 0 || powerGuardConfig()->current_limit > 0;
@@ -132,9 +142,12 @@ static int getHottestEscTemperature(void)
 
 #ifdef USE_ESC_SENSOR
     if (featureIsEnabled(FEATURE_ESC_SENSOR)) {
-        const escSensorData_t *data = getEscSensorData(ESC_SENSOR_COMBINED);
-        if (data) {
-            hottest = MAX(hottest, data->temperature);
+        // per ESC and only recent data: the combined value keeps the last temperature of an ESC that went silent
+        for (int i = 0; i < getMotorCount(); i++) {
+            const escSensorData_t *data = getEscSensorData(i);
+            if (data && data->dataAge <= ESC_BATTERY_AGE_MAX) {
+                hottest = MAX(hottest, data->temperature);
+            }
         }
     }
 #endif

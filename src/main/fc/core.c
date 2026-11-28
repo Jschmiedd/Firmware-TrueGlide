@@ -80,6 +80,7 @@
 
 #include "flight/imu.h"
 #include "flight/mixer.h"
+#include "flight/msp_motor_guard.h"
 #include "flight/pid.h"
 #include "flight/position.h"
 #include "flight/rpm_filter.h"
@@ -526,6 +527,9 @@ void disarm(flightLogDisarmReason_e reason)
         }
         DISABLE_ARMING_FLAG(ARMED); // disarm now
         lastDisarmTimeUs = micros();
+        // TrueGlide (audit du 07/11/2026, F3) : au désarmement, plus aucune valeur de test MSP gardée (arrêt)
+        mixerResetDisarmedMotors();
+        mspMotorGuardClear();
 
 #ifdef USE_OSD
         if (IS_RC_MODE_ACTIVE(BOXCRASHFLIP) || isLaunchControlActive()) {
@@ -634,6 +638,10 @@ if (isMotorProtocolDshot()) {
 #ifdef USE_RPM_LIMIT
         mixerResetRpmLimiter();
 #endif
+        // TrueGlide (3e relecture du 07/11/2026) : une valeur de test moteur reçue par MSP avant l'armement serait
+        // reprise au désarmement (moteur qui repart). Elle est remise à l'arrêt en armant.
+        mixerResetDisarmedMotors();
+        mspMotorGuardClear();
         ENABLE_ARMING_FLAG(ARMED);  // ***ARM NOW ***
 
 #ifdef USE_RC_STATS

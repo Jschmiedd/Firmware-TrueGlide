@@ -65,11 +65,17 @@ void powerGuardStateReset(powerGuardState_t *state);
 void powerGuardStep(powerGuardState_t *state, const powerGuardLimits_t *limits,
                     int escTempC, float currentA, float throttle, float dt);
 float powerGuardStateCap(const powerGuardState_t *state);
+// The cap never applies in an emergency descent: GPS Rescue, failsafe (landing at failsafe_throttle, or with the
+// altitude controller), mission rescue descent. These keep all their throttle.
+bool powerGuardCapAllowed(bool gpsRescue, bool failsafe, bool missionRescueDescent);
 
 // Firmware glue
 bool powerGuardIsEnabled(void);
 void powerGuardUpdate(timeUs_t currentTimeUs, float throttle, bool armed);
 float powerGuardGetThrottleCap(void);
+// TrueGlide (audit du 07/11/2026, F6) : la limite ne descend jamais sous les gaz de vol stationnaire (fraction 0..1) :
+// pas de descente forcée impossible à arrêter, en vol manuel comme en ALT HOLD
+float powerGuardCapWithHoverFloor(float cap, float hoverFraction);
 
 typedef enum {
     POWER_GUARD_LIMIT_NONE = 0,
