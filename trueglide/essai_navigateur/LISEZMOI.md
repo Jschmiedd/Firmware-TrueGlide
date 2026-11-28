@@ -21,14 +21,14 @@ Toutes les modifications du code commun sont protégées par `SITLFULL` ou `__EM
 
 | Contrôle | Résultat |
 | --- | --- |
-| Diff complet de la carte KarRmen (F405 Mini) collé dans le simulateur SITL actuel | 172 / 204 lignes acceptées |
+| Diff complet de la carte d'exemple (F405 Mini) collé dans le simulateur SITL actuel | 172 / 204 lignes acceptées |
 | Même diff dans `SITLFULL` | **204 / 204** |
 | Après `save`, redémarrage et `diff all` | toutes les lignes relues à l'identique (*) |
 | Version WebAssembly (Node), même essai | **203 / 203** acceptées, toutes gardées après redémarrage (*) |
 | Taille | `carte.wasm` 455 Ko + `carte.js` 89 Ko |
 | Démarrage dans Chromium | 0,3 à 0,6 s, puis environ 1 s de démarrage du firmware |
 | Requête MSP dans Chromium | **24 ms**, stable |
-| TRUEGLIDE CONFIGURATOR publié (/test/) relié à la carte simulée dans la page | connexion, onglets Tableau de bord, Ports, Configuration, Moteurs, OSD, Réglages de PID : configuration KarRmen affichée ; nom changé, « Sauvegarder et Redémarrer », reconnexion : nom relu ; aucune erreur de page |
+| TRUEGLIDE CONFIGURATOR publié (/test/) relié à la carte simulée dans la page | connexion, onglets Tableau de bord, Ports, Configuration, Moteurs, OSD, Réglages de PID : configuration d'exemple affichée ; nom changé, « Sauvegarder et Redémarrer », reconnexion : nom relu ; aucune erreur de page |
 | Firmware de la vraie SPEEDYBEE F405 MINI construit avec et sans l'essai | **identique octet pour octet** (même révision) |
 
 (*) `feature TELEMETRY` n'apparaît pas dans `diff all` parce qu'elle est active d'usine dans le simulateur ; la
@@ -69,8 +69,8 @@ Résultats mesurés (26/10) :
 | Contrôle | Résultat |
 | --- | --- |
 | `status` | `MCU: STM32F405xx CLK=168MHz (PLLP-HSE)`, gyro et acc ICM42688P, baro DPS310, flash 16 Mo, gyro à 8 kHz, aucune erreur I2C |
-| Configuration KarRmen (204 lignes, avec `serial UART1`) | 204/204 acceptées ; 204/204 relues après `save` et redémarrage (ordinateur et navigateur) |
-| `dump all` comparé au dump réel de la carte KarRmen (Betaflight 2025.12.2) | `resource` 73/73, `dma` 34/34, `timer` 7/7, `serial` 7/7, `feature` 27/27, 938 réglages `set` identiques ; les autres écarts viennent des versions (réglages renommés ou ajoutés depuis 2025.12, fonctions en plus dans TrueGlide), `mcu_id` remplaçable par celui de la carte récoltée |
+| Configuration d'exemple (204 lignes, avec `serial UART1`) | 204/204 acceptées ; 204/204 relues après `save` et redémarrage (ordinateur et navigateur) |
+| `dump all` comparé au dump réel de la carte d'exemple (Betaflight 2025.12.2) | `resource` 73/73, `dma` 34/34, `timer` 7/7, `serial` 7/7, `feature` 27/27, 938 réglages `set` identiques ; les autres écarts viennent des versions (réglages renommés ou ajoutés depuis 2025.12, fonctions en plus dans TrueGlide), `mcu_id` remplaçable par celui de la carte récoltée |
 | Version navigateur | `carte.wasm` 667 Ko ; Configurator publié relié dans un Web Worker : onglet Ports avec USB VCP et UART1–6 comme la vraie carte, barre d'état `SPBE/SPEEDYBEEF405MINI (STM32F405)`, flash 16 Mo, nom changé, enregistré et relu ; aucune erreur |
 | Firmware de la vraie F405 Mini construit avec et sans l'essai | identique octet pour octet |
 

@@ -30,7 +30,7 @@ const refus = r => r.split('\n').find(l => /###ERROR|Invalid|out of range|Unknow
     const eepromDepart = await sauver(A);
     A = await carte(eepromDepart); const dumpVraie = await A.cmd('dump all', 20000);
     // réglages faits hors ligne sur la carte simulée
-    const reglages = ['set craft_name = KARRMEN2', 'profile 2', 'set p_pitch = 61', 'set d_roll = 40', 'profile 0',
+    const reglages = ['set craft_name = DRONE2', 'profile 2', 'set p_pitch = 61', 'set d_roll = 40', 'profile 0',
         'rateprofile 3', 'set roll_srate = 55', 'rateprofile 0', 'serial UART3 2 115200 57600 0 115200', 'feature GPS',
         'set osd_vbat_pos = 2113', 'led 0 1,1::C:0', 'aux 5 1 3 1300 1700 0 0', 'set motor_poles = 12', 'resource LED_STRIP 1 NONE'];
     for (const l of reglages) { const r = await A.cmd(l); if (refus(r)) console.log('réglage refusé :', l, '->', refus(r)); }

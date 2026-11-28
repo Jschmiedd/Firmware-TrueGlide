@@ -58,9 +58,9 @@ const BASE = 'https://jschmiedd.github.io/TrueGlide-Configurator/'; const DOSSIE
   }
   // un changement dans l'interface, enregistré et relu après redémarrage
   await onglet('Configuration');
-  const indice = await p.evaluate(() => [...document.querySelectorAll('#content input')].findIndex(i => i.value === 'KarRmen'));
+  const indice = await p.evaluate(() => [...document.querySelectorAll('#content input')].findIndex(i => i.value === 'Drone1'));
   const nom = p.locator('#content input').nth(indice);
-  let avant = null; try { avant = await nom.inputValue(); await nom.fill('KARRMEN2'); console.log('nom avant :', avant); } catch (e) { console.log('nom :', e.message.split('\n')[0]); }
+  let avant = null; try { avant = await nom.inputValue(); await nom.fill('DRONE2'); console.log('nom avant :', avant); } catch (e) { console.log('nom :', e.message.split('\n')[0]); }
   await p.locator('#content button:visible').filter({ hasText: /Sauvegarder et Redémarrer|Enregistrer et redémarrer/i }).last().click();
   for (let i = 0; i < 40; i++) { await p.waitForTimeout(500); if (await p.evaluate(() => window.redemarrages || 0)) break; }
   console.log('redémarrages de la carte :', await p.evaluate(() => window.redemarrages || 0));
