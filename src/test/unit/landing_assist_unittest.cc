@@ -97,6 +97,8 @@ TEST(LandingAssistTest, OnGroundNeedsCloseAndStill)
 {
     const landingAssistConfig_t c = config(true);
     EXPECT_TRUE(landingAssistOnGround(&c, 8, true, 5.0f));
+    EXPECT_TRUE(landingAssistOnGround(&c, 8, true, -14.0f));    // below half of the 30 cm/s minimum rate
+    EXPECT_FALSE(landingAssistOnGround(&c, 8, true, -15.0f));
     EXPECT_FALSE(landingAssistOnGround(&c, 8, true, -60.0f));   // still descending
     EXPECT_FALSE(landingAssistOnGround(&c, 30, true, 0.0f));    // still in the air
 }
@@ -122,6 +124,26 @@ TEST(LandingAssistTest, TouchdownAfterTheConfiguredTime)
     EXPECT_FALSE(landingAssistTouchdown(0.0f, 2400000));
     EXPECT_FALSE(landingAssistTouchdown(0.0f, 2800000));
     EXPECT_TRUE(landingAssistTouchdown(0.0f, 2900000));
+}
+
+TEST(LandingAssistTest, StuckReadingDuringDescentNeverDisarms)
+{
+    // audit 29/11 : rangefinder stuck at 5 cm (grass, rain, saturated sensor) while the craft still descends at the
+    // slowest commanded rate: never counts as on the ground, whatever the time
+    PG_RESET(landingAssistConfig);
+    landingAssistConfigMutable()->enabled = 1;
+    landingAssistReset();
+    stubHealthy = true;
+    stubHeightCm = 5;
+    const float descent = -(float)landingAssistConfig()->minRateCmS;
+    for (timeUs_t t = 1000000; t <= 11000000; t += 100000) {
+        EXPECT_FALSE(landingAssistTouchdown(descent, t));
+    }
+    // slowed by the filter to 60 % of the commanded rate: still a descent
+    landingAssistReset();
+    for (timeUs_t t = 12000000; t <= 22000000; t += 100000) {
+        EXPECT_FALSE(landingAssistTouchdown(descent * 0.6f, t));
+    }
 }
 
 TEST(LandingAssistTest, DefaultsAreOff)

@@ -28,7 +28,7 @@
 typedef struct landingAssistConfig_s {
     uint8_t enabled;            // 0 = off (Betaflight behaviour), 1 = on when a rangefinder is healthy
     uint16_t slowAltitudeCm;    // cm above ground, the descent slows down below this height
-    uint8_t minRateCmS;         // cm/s, descent rate at ground level
+    uint8_t minRateCmS;         // cm/s, descent rate at ground level (30 or more: touchdown needs a speed below half of it)
     uint8_t touchdownCm;        // cm above ground, rangefinder reading that counts as on the ground
     uint8_t touchdownTimeDs;    // deciseconds on the ground, almost still, before disarming
 } landingAssistConfig_t;

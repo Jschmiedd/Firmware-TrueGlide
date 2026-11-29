@@ -33,8 +33,9 @@
 
 #include "landing_assist.h"
 
-// vertical speed (cm/s) below which the craft counts as still on the ground
-#define LANDING_ASSIST_STILL_CMS 20.0f
+// Still on the ground: vertical speed below half of the slowest commanded descent (minRateCmS, 30 cm/s or more),
+// so a descent at the commanded rate never counts as still, even with a stuck or false rangefinder reading.
+#define LANDING_ASSIST_STILL_FRACTION 0.5f
 
 static timeUs_t onGroundSinceUs;
 
@@ -55,7 +56,7 @@ float landingAssistRate(const landingAssistConfig_t *config, float nominalCmS, i
 bool landingAssistOnGround(const landingAssistConfig_t *config, int32_t heightCm, bool healthy, float verticalVelCmS)
 {
     return config->enabled && healthy && heightCm >= 0 && heightCm <= (int32_t)config->touchdownCm
-        && fabsf(verticalVelCmS) < LANDING_ASSIST_STILL_CMS;
+        && fabsf(verticalVelCmS) < LANDING_ASSIST_STILL_FRACTION * (float)config->minRateCmS;
 }
 
 static bool rangefinderReading(int32_t *heightCm)
