@@ -386,9 +386,13 @@
 
 #define USE_HUFFMAN
 
-#define PID_PROFILE_COUNT 4
+// TrueGlide : 6 profils PID et 6 profils de rates (Betaflight : 4). Une configuration enregistrée avec 4 profils
+// garde ses 4 profils ; les profils 5 et 6 démarrent avec les valeurs par défaut (pgLoad copie la partie commune).
+#ifndef PID_PROFILE_COUNT
+#define PID_PROFILE_COUNT 6
+#endif
 #ifndef CONTROL_RATE_PROFILE_COUNT
-#define CONTROL_RATE_PROFILE_COUNT 4 // or maybe 6
+#define CONTROL_RATE_PROFILE_COUNT 6
 #endif
 #define BATTERY_PROFILE_COUNT 3
 
