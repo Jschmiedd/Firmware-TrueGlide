@@ -288,6 +288,20 @@ power_guard_unittest_DEFINES := \
 		USE_ESC_SENSOR=
 
 
+landing_assist_unittest_SRC := \
+		$(USER_DIR)/flight/landing_assist.c \
+		$(USER_DIR)/pg/landing_assist.c \
+		$(USER_DIR)/pg/pg.c \
+		$(USER_DIR)/common/crc.c \
+		$(USER_DIR)/common/streambuf.c \
+		$(USER_DIR)/build/debug.c \
+		$(USER_DIR)/common/maths.c
+
+landing_assist_unittest_DEFINES := \
+		USE_LANDING_ASSIST= \
+		USE_RANGEFINDER=
+
+
 dshot_telemetry_unittest_SRC := \
 		$(USER_DIR)/drivers/dshot.c \
 		$(USER_DIR)/common/filter.c \

@@ -48,6 +48,7 @@ PG_SRC = \
             pg/serial_uart.c \
             pg/stats.c \
             pg/power_guard.c \
+            pg/landing_assist.c \
             pg/battery_guard.c \
             pg/speeder.c \
             pg/tf_telemetry.c \
@@ -183,6 +184,7 @@ COMMON_SRC = \
             flight/imu.c \
             flight/mixer.c \
             flight/power_guard.c \
+            flight/landing_assist.c \
             flight/battery_guard.c \
             flight/speeder.c \
             flight/motor_health.c \

@@ -53,6 +53,8 @@
 #include "sensors/acceleration.h"
 #include "sensors/compass.h"
 
+#include "flight/landing_assist.h"
+
 #include "gps_rescue.h"
 
 typedef enum {
@@ -159,6 +161,9 @@ void gpsRescueInit(void)
 static void rescueStart(void)
 {
     initPositionHold(); // initialise position hold at current location
+#ifdef USE_LANDING_ASSIST
+    landingAssistReset();
+#endif
 
     rescueState.phase = RESCUE_INITIALIZE;
 }
@@ -518,6 +523,10 @@ static void descend(void)
     float verticalVelMax = -(float)gpsRescueConfig()->descendRate;
     float verticalVelAttenuator = scaleRangef(constrainf(rescueState.intent.targetAltitudeCm, 1000, 5000), 1000, 5000, 0.6f, 3.0f);
     rescueState.intent.targetAltitudeVelCmS = verticalVelMax * verticalVelAttenuator;
+#ifdef USE_LANDING_ASSIST
+    // TrueGlide: slower descent near the ground measured by the rangefinder (unchanged without one)
+    rescueState.intent.targetAltitudeVelCmS = -landingAssistDescentRate(-rescueState.intent.targetAltitudeVelCmS);
+#endif
     rescueYawRate = 0.0f; // keep yaw rate  zero in case we float past the home point
 }
 
@@ -670,6 +679,13 @@ void gpsRescueUpdate(void) // called from core.c at TASK_GPS_RESCUE_RATE_HZ
         descend();
         clearTargetStep();
         // same as Descent mode
+#ifdef USE_LANDING_ASSIST
+        // TrueGlide: touchdown seen by the rangefinder (the impact detection stays active as well)
+        if (landingAssistTouchdown(getAltitudeDerivativeControl(), micros())) {
+            setArmingDisabled(ARMING_DISABLED_ARM_SWITCH);
+            disarm(DISARM_REASON_LANDING);
+        }
+#endif
         break;
 
     case RESCUE_EMERG_DESCENT:

@@ -175,6 +175,7 @@
 // 3004: former TrueGlide pusher configuration (removed), not to be reused
 #define PG_TF_TELEMETRY_CONFIG      3005
 #define PG_BATTERY_GUARD_CONFIG     3006
+#define PG_LANDING_ASSIST_CONFIG    3007
 
 // TODO TBC
 #define PG_DISPLAY_PORT_FBOSD_CONFIG 566

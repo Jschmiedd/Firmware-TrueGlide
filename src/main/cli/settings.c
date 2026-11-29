@@ -120,6 +120,7 @@
 #include "pg/sdio.h"
 #include "pg/rcdevice.h"
 #include "pg/power_guard.h"
+#include "pg/landing_assist.h"
 #include "pg/battery_guard.h"
 #include "pg/speeder.h"
 #include "pg/tf_telemetry.h"
@@ -1990,6 +1991,14 @@ const clivalue_t valueTable[] = {
     { "power_guard_esc_temp",       VAR_UINT8  | MASTER_VALUE, .config.minmaxUnsigned = { 0, 150 }, PG_POWER_GUARD_CONFIG, offsetof(powerGuardConfig_t, esc_temp_limit) },
     { "power_guard_current",        VAR_UINT16 | MASTER_VALUE, .config.minmaxUnsigned = { 0, 1000 }, PG_POWER_GUARD_CONFIG, offsetof(powerGuardConfig_t, current_limit) },
     { "power_guard_min_throttle",   VAR_UINT8  | MASTER_VALUE, .config.minmaxUnsigned = { 20, 100 }, PG_POWER_GUARD_CONFIG, offsetof(powerGuardConfig_t, min_throttle) },
+#endif
+#ifdef USE_LANDING_ASSIST
+// TrueGlide: landing assist with a rangefinder (flight/landing_assist.c)
+    { "landing_assist",             VAR_UINT8  | MASTER_VALUE | MODE_LOOKUP, .config.lookup = { TABLE_OFF_ON }, PG_LANDING_ASSIST_CONFIG, offsetof(landingAssistConfig_t, enabled) },
+    { "landing_assist_slow_alt",    VAR_UINT16 | MASTER_VALUE, .config.minmaxUnsigned = { 30, 500 }, PG_LANDING_ASSIST_CONFIG, offsetof(landingAssistConfig_t, slowAltitudeCm) },
+    { "landing_assist_min_rate",    VAR_UINT8  | MASTER_VALUE, .config.minmaxUnsigned = { 10, 100 }, PG_LANDING_ASSIST_CONFIG, offsetof(landingAssistConfig_t, minRateCmS) },
+    { "landing_assist_touch_alt",   VAR_UINT8  | MASTER_VALUE, .config.minmaxUnsigned = { 2, 50 },   PG_LANDING_ASSIST_CONFIG, offsetof(landingAssistConfig_t, touchdownCm) },
+    { "landing_assist_touch_time",  VAR_UINT8  | MASTER_VALUE, .config.minmaxUnsigned = { 2, 30 },   PG_LANDING_ASSIST_CONFIG, offsetof(landingAssistConfig_t, touchdownTimeDs) },
 #endif
 #ifdef USE_BATTERY_GUARD
     { "battery_arm_min_cell_voltage", VAR_UINT16 | MASTER_VALUE, .config.minmaxUnsigned = { 0, 450 }, PG_BATTERY_GUARD_CONFIG, offsetof(batteryGuardConfig_t, arm_min_cell_voltage) },
