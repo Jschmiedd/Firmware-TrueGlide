@@ -41,6 +41,8 @@ try:
     # la commande « waypoint » réaffiche chaque point au même format ; on compare la dernière liste affichée
     attendu = donnees['mission'][1:]
     relu = relu[-len(attendu):]
+    # 2026.12 : le firmware ajoute <vrate> <yaw> ; aux valeurs par défaut (0 DEFAULT), le point est le même
+    relu = [re.sub(r' 0 DEFAULT$', '', l) for l in relu]
     ok = not erreurs and relu == attendu
     echecs += not ok
     print(('OK    ' if ok else 'ÉCHEC ') + f'mission : {len(attendu)} points relus à l\'identique, {len(donnees["nav"])} réglages de navigation acceptés')
@@ -53,15 +55,22 @@ try:
     absents = sorted(l.split()[1] for l in donnees['ports']['commandes'] if l.startswith('set ') and l.split()[1] not in connus)
     sortie = sitl.cli(*(cmds + ['serial']))
     erreurs = [l for l in sortie.splitlines() if 'ERROR' in l]
-    relu = {m[0]: int(m[1]) for m in re.findall(r'^serial (UART\d+) (\d+) ', sortie, re.M)}
-    sans_vtx = [k for k, v in donnees['ports']['attendu'].items() if relu.get(k) != v and relu.get(k) == v & ~131072]
+    # 2026.12 : « serial » affiche les ports en « set <fonction>_uart » ; ports.js les relit en masques
+    relu = {k: v['masque'] for k, v in json.loads(subprocess.check_output(['node', '-e',
+        'const P=require(process.argv[1]);let t="";process.stdin.on("data",d=>t+=d).on("end",()=>'
+        'console.log(JSON.stringify(P.lireSerial(t).ports)))', str(ICI.parent / 'js' / 'ports.js')],
+        input=sortie, text=True)).items()}
+    # fonctions sans réglage dans le SITL (pas d'ESC série ni de VTX compilés) : le firmware 2026.12 les ignore
+    hors_sitl = 131072 | (0 if 'esc_sensor_uart' in connus else 1024) | (0 if 'vtx_uart' in connus else 2048 | 8192)
+    sans_vtx = [k for k, v in donnees['ports']['attendu'].items()
+                if relu.get(k) != v and (relu.get(k) or 0) == v & ~hors_sitl]
     diff = {k: (v, relu.get(k)) for k, v in donnees['ports']['attendu'].items() if relu.get(k) != v and k not in sans_vtx}
     ok = not erreurs and not diff
     echecs += not ok
     print(('OK    ' if ok else 'ÉCHEC ') + f"ports : {len(cmds)} commandes acceptées, "
           f"{len(donnees['ports']['attendu']) - len(sans_vtx)} ports relus avec la bonne fonction"
           + (f" ; absents du SITL : {', '.join(absents)}" if absents else '')
-          + (f" ; VTX_MSP absent du SITL sur {', '.join(sans_vtx)}" if sans_vtx else ''))
+          + (f" ; fonction absente du SITL (VTX, ESC série) sur {', '.join(sans_vtx)}" if sans_vtx else ''))
     for e in erreurs: print('      ', e)
     for k, (a, b) in diff.items(): print(f'       {k} : Studio {a}, firmware {b}')
 finally:

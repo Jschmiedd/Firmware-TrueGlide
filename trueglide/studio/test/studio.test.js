@@ -212,8 +212,8 @@ test('télémétrie série (KISS, BLHeli_32, AM32) : capteur ESC, température e
   assert.ok(!sans.reglages.some(x => x.nom === 'motor_desync_recovery'));
 });
 
-test('base des cartes : 629 cartes, gyroscope reconnu sur toutes les cartes de vol', () => {
-  assert.equal(Object.keys(CARTES).length, 629);
+test('base des cartes : 641 cartes, gyroscope reconnu sur toutes les cartes de vol', () => {
+  assert.equal(Object.keys(CARTES).length, 641);
   const sansGyro = Object.entries(CARTES).filter(([n, c]) => !c.g.length && !/^(NUCLEO|SITL|PICO|STM32F411DISCO|STM32N657DK)/.test(n));
   assert.deepEqual(sansGyro.map(([n]) => n), []);
   assert.equal(T.frequenceGyro(['BMI270']), 3200);
