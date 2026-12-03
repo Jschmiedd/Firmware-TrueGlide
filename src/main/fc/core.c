@@ -63,6 +63,7 @@
 #include "flight/autopilot.h"
 #include "flight/launch_wing.h"
 #include "flight/gps_rescue.h"
+#include "flight/battery_guard.h"
 #include "flight/alt_hold.h"
 #include "flight/pos_hold.h"
 
@@ -81,6 +82,7 @@
 
 #include "flight/imu.h"
 #include "flight/mixer.h"
+#include "flight/msp_motor_guard.h"
 #include "flight/pid.h"
 #include "flight/position.h"
 #include "flight/rpm_filter.h"
@@ -475,6 +477,15 @@ if (crashFlipModeActive) {
             unsetArmingDisabled(ARMING_DISABLED_CALIBRATING);
         }
 
+#ifdef USE_BATTERY_GUARD
+        // TrueGlide: no take-off on a low battery (battery_arm_min_cell_voltage, 0 = off)
+        if (batteryGuardArmingDisabled()) {
+            setArmingDisabled(ARMING_DISABLED_LOW_BATTERY);
+        } else {
+            unsetArmingDisabled(ARMING_DISABLED_LOW_BATTERY);
+        }
+#endif
+
         if (isModeActivationConditionPresent(BOXPREARM)) {
             if (IS_RC_MODE_ACTIVE(BOXPREARM) && (!ARMING_FLAG(WAS_ARMED_WITH_PREARM) || armingConfig()->prearm_allow_rearm) ) {
                 unsetArmingDisabled(ARMING_DISABLED_NOPREARM);
@@ -591,6 +602,9 @@ void disarm(flightLogDisarmReason_e reason)
         DISABLE_ARMING_FLAG(ARMED); // disarm now
         lastDisarmTimeUs = micros();
         launchWingDisarm();
+        // TrueGlide (audit du 07/11/2026, F3) : au désarmement, plus aucune valeur de test MSP gardée (arrêt)
+        mixerResetDisarmedMotors();
+        mspMotorGuardClear();
 
 #ifdef USE_OSD
         if (IS_RC_MODE_ACTIVE(BOXCRASHFLIP) || isLaunchControlActive()) {
@@ -700,6 +714,10 @@ if (isMotorProtocolDshot()) {
         // Latched once, here, and nowhere else: a launch can never be switched
         // on mid-air.
         launchWingArm();
+        // TrueGlide (3e relecture du 07/11/2026) : une valeur de test moteur reçue par MSP avant l'armement serait
+        // reprise au désarmement (moteur qui repart). Elle est remise à l'arrêt en armant.
+        mixerResetDisarmedMotors();
+        mspMotorGuardClear();
         ENABLE_ARMING_FLAG(ARMED);  // ***ARM NOW ***
 
 #ifdef USE_RC_STATS
@@ -1124,12 +1142,20 @@ void processRxModes(timeUs_t currentTimeUs)
         DISABLE_FLIGHT_MODE(ANGLE_MODE); // failsafe support
     }
 
+    // TrueGlide: return home on a low battery (battery_rth_cell_voltage, 0 = off), handled like the rescue switch
+    bool batteryRthRequested = false;
+#ifdef USE_BATTERY_GUARD
+    batteryGuardUpdate(currentTimeUs);
+    batteryRthRequested = batteryGuardRthRequested();
+#endif
+    UNUSED(batteryRthRequested);
+
 #if defined(USE_GPS_RESCUE) && !ENABLE_RESCUE_PLAN
     // Legacy: the pilot's switch and the failsafe procedure both fly the legacy
     // GPS_RESCUE_MODE controller. (With ENABLE_RESCUE_PLAN both are flown as an
     // autopilot rescue mission instead - staged below and in failsafe.c.)
     if (ARMING_FLAG(ARMED) && gpsRescueIsConfigured()
-        && (IS_RC_MODE_ACTIVE(BOXGPSRESCUE)
+        && (IS_RC_MODE_ACTIVE(BOXGPSRESCUE) || batteryRthRequested
         || (failsafeIsActive() && failsafeConfig()->failsafe_procedure == FAILSAFE_PROCEDURE_GPS_RESCUE))) {
         if (!FLIGHT_MODE(GPS_RESCUE_MODE)) {
             ENABLE_FLIGHT_MODE(GPS_RESCUE_MODE);
@@ -1169,7 +1195,7 @@ void processRxModes(timeUs_t currentTimeUs)
     bool rescueDescentRequest = false;
     static bool rescueSwitchStaged = false;
     static bool rescueSwitchDescending = false;
-    if (ARMING_FLAG(ARMED) && IS_RC_MODE_ACTIVE(BOXGPSRESCUE) && !failsafeIsActive()) {
+    if (ARMING_FLAG(ARMED) && (IS_RC_MODE_ACTIVE(BOXGPSRESCUE) || batteryRthRequested) && !failsafeIsActive()) {
         if (!rescueSwitchStaged) {
             rescueSwitchStaged = flightPlanNavStageRescuePlan();
         }

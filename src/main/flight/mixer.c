@@ -48,12 +48,15 @@
 #include "flight/alt_hold.h"
 #include "flight/autopilot.h"
 #include "flight/failsafe.h"
+#include "flight/flight_plan_nav.h"
 #include "flight/gps_rescue.h"
 #include "flight/launch_wing.h"
 #include "flight/imu.h"
 #include "flight/mixer_init.h"
 #include "flight/mixer_tricopter.h"
+#include "flight/motor_health.h"
 #include "flight/pid.h"
+#include "flight/power_guard.h"
 #include "flight/rpm_filter.h"
 
 #include "io/gps.h"
@@ -67,6 +70,12 @@
 #include "sensors/sensors.h"
 
 #include "mixer.h"
+#include "flight/msp_motor_guard.h"
+
+// TrueGlide (TG-A1-5, 07/11/2026) : une valeur de test moteur reçue par MSP (onglet Moteurs) reste appliquée tant que
+// la carte est désarmée. Si le port qui l'a envoyée ne parle plus à la carte (USB coupé, logiciel fermé ou bloqué),
+// les moteurs sont remis à l'arrêt après MSP_MOTOR_GUARD_TIMEOUT_MS (voir flight/msp_motor_guard.c). Les valeurs
+// posées par la commande CLI « motor » ne sont pas concernées.
 
 #define DYN_LPF_THROTTLE_STEPS             100
 #define DYN_LPF_THROTTLE_UPDATE_DELAY_US  5000 // minimum of 5ms between updates
@@ -464,6 +473,20 @@ float getMotorOutputRms(void)
 }
 #endif // USE_WING
 
+
+#ifdef USE_POWER_GUARD
+// TrueGlide (audit du 07/11/2026, F6) : gaz de vol stationnaire (ap_hover_throttle, ou valeur capturée en ALT HOLD), en
+// fraction 0..1 : plancher de la limite power_guard. Sans altitude hold : pas de plancher supplémentaire.
+static float powerGuardHoverFraction(void)
+{
+#ifdef USE_ALTITUDE_HOLD
+    return constrainf((autopilotGetEffectiveHoverThrottlePwm() - PWM_RANGE_MIN) / (float)PWM_RANGE, 0.0f, 1.0f);
+#else
+    return 0.0f;
+#endif
+}
+#endif
+
 static void applyMixToMotors(const float motorMix[MAX_SUPPORTED_MOTORS], motorMixer_t *activeMixer)
 {
     // Now add in the desired throttle, but keep in a range that doesn't clip adjusted
@@ -495,6 +518,9 @@ static void applyMixToMotors(const float motorMix[MAX_SUPPORTED_MOTORS], motorMi
 
     // Disarmed mode
     if (!ARMING_FLAG(ARMED)) {
+        if (mspMotorGuardExpired(millis())) {
+            mixerResetDisarmedMotors();
+        }
         for (int i = 0; i < mixerRuntime.motorCount; i++) {
             motor[i] = motor_disarmed[i];
         }
@@ -743,6 +769,24 @@ FAST_CODE_NOINLINE_CRITICAL void mixTable(timeUs_t currentTimeUs)
         throttle = applyThrottleLimit(throttle);
     }
 
+#ifdef USE_POWER_GUARD
+    // cap the throttle when the ESCs are too hot or the battery current is too high
+    if (powerGuardIsEnabled()) {
+        // the cap starts from the throttle actually flown: the altitude hold throttle in ALT HOLD, not the stick
+        float flownThrottle = throttle;
+#ifdef USE_ALTITUDE_HOLD
+        if (FLIGHT_MODE(ALT_HOLD_MODE)) {
+            flownThrottle = getAutopilotThrottle();
+        }
+#endif
+        powerGuardUpdate(currentTimeUs, flownThrottle, ARMING_FLAG(ARMED));
+        // never in an emergency: a failsafe landing without altitude control flies failsafe_throttle here
+        if (powerGuardCapAllowed(FLIGHT_MODE(GPS_RESCUE_MODE), failsafeIsActive(), flightPlanNavIsRescueDescentActive())) {
+            throttle = MIN(throttle, powerGuardCapWithHoverFloor(powerGuardGetThrottleCap(), powerGuardHoverFraction()));
+        }
+    }
+#endif
+
     // use scaled throttle, without dynamic idle throttle offset, as the input to antigravity
     pidUpdateAntiGravityThrottleFilter(throttle);
 
@@ -824,6 +868,14 @@ FAST_CODE_NOINLINE_CRITICAL void mixTable(timeUs_t currentTimeUs)
     // Throttle value to be used during altitude hold mode (and failsafe landing mode)
     if (FLIGHT_MODE(ALT_HOLD_MODE) && autopilotThrottleValid()) {
         throttle = getAutopilotThrottle();
+#ifdef USE_POWER_GUARD
+        // TrueGlide: the ESC temperature / current cap applies to the altitude hold throttle too (it never goes under
+        // power_guard_min_throttle). Never in an emergency: GPS Rescue, failsafe landing, mission rescue descent.
+        if (powerGuardIsEnabled()
+            && powerGuardCapAllowed(FLIGHT_MODE(GPS_RESCUE_MODE), failsafeIsActive(), flightPlanNavIsRescueDescentActive())) {
+            throttle = MIN(throttle, powerGuardCapWithHoverFloor(powerGuardGetThrottleCap(), powerGuardHoverFraction()));
+        }
+#endif
     }
 #endif
 
@@ -876,6 +928,14 @@ FAST_CODE_NOINLINE_CRITICAL void mixTable(timeUs_t currentTimeUs)
     } else {
         // Apply the mix to motor endpoints
         applyMixToMotors(motorMix, activeMixer);
+#ifdef USE_MOTOR_HEALTH
+        // TrueGlide: restart a desynced or blocked motor (motor_desync_recovery). The motor is brought back to the
+        // current idle floor (motorRangeMin, includes dynamic idle), never to motorOutputLow, which dynamic idle lowers
+        // to DSHOT_MIN_THROTTLE (motor stopped). Not in 3D: the low end there is the reverse direction.
+        if (!mixerRuntime.feature3dEnabled) {
+            motorHealthApplyDesyncRecovery(motor, mixerRuntime.motorCount, motorRangeMin, mixerRuntime.motorOutputHigh, pidGetDT());
+        }
+#endif
     }
 }
 

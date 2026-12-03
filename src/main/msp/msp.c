@@ -88,6 +88,7 @@
 #include "flight/failsafe.h"
 #include "flight/imu.h"
 #include "flight/mixer.h"
+#include "flight/msp_motor_guard.h"
 #include "flight/pid.h"
 #include "flight/pid_init.h"
 #include "flight/position.h"
@@ -479,6 +480,14 @@ RAM_CODE static void writeReadEeprom(dispatchEntry_t* self)
 
     writeEEPROM();
     readEEPROM();
+    // TrueGlide (TG-A1-5, 07/11/2026) : l'enregistrement applique tout de suite le nouveau mode 3D, alors qu'une valeur
+    // de test moteur reçue avant (convertie avec l'ancien mode) resterait appliquée jusqu'au redémarrage et pourrait
+    // faire tourner les moteurs (≈ 50 % ou marche arrière à fond). Carte désarmée : moteurs remis à l'arrêt du pilote
+    // qui tourne (DShot : commande d'arrêt quel que soit le 3D ; PWM : la valeur du démarrage, celle de l'ESC jusqu'au
+    // redémarrage). Les bornes ne sont PAS recalculées ici (3e relecture du 07/11, C1 : avec un protocole changé elles
+    // auraient donné 1000 au pilote DShot = ~48 % des gaz).
+    mixerResetDisarmedMotors();
+    mspMotorGuardClear();
 
 #ifdef USE_VTX_TABLE
     if (vtxTableNeedsInit) {
@@ -3369,9 +3378,15 @@ RAM_CODE static mspResult_e mspProcessInCommand(mspDescriptor_t srcDesc, int16_t
         if (dataSize < getMotorCount() * sizeof(uint16_t)) {
             return MSP_RESULT_ERROR;
         }
+        // TrueGlide (audit du 07/11/2026, F3) : carte armée : valeurs moteurs MSP refusées (elles resteraient après
+        // le désarmement)
+        if (ARMING_FLAG(ARMED)) {
+            return MSP_RESULT_ERROR;
+        }
         for (int i = 0; i < getMotorCount(); i++) {
             motor_disarmed[i] = motorConvertFromExternal(sbufReadU16(src));
         }
+        mspMotorGuardNoteSet(srcDesc, millis());
         break;
 
     case MSP_SET_SERVO_CONFIGURATION:
@@ -5071,6 +5086,12 @@ RAM_CODE mspResult_e mspFcProcessCommand(mspDescriptor_t srcDesc, mspPacket_t *c
     const int16_t cmdMSP = cmd->cmd;
     // initialize reply by default
     reply->cmd = cmd->cmd;
+
+#ifdef USE_MOTOR
+    // TrueGlide (audit du 07/11/2026, F4) : la garde n'est plus entretenue par n'importe quelle trame (une simple
+    // interrogation la tenait active sans fin) : seulement par MSP_SET_MOTOR (mspMotorGuardNoteSet). Le logiciel
+    // renvoie les valeurs du test toutes les 300 ms.
+#endif
 
     if (mspCommonProcessOutCommand(srcDesc, cmdMSP, dst, mspPostProcessFn)) {
         ret = MSP_RESULT_ACK;

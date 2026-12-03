@@ -85,6 +85,7 @@ typedef enum {
     BOXLAPTIMERRESET,
     BOXWPCAPTURE,
     BOXLAUNCH,
+    BOXSPEEDER,         // TrueGlide: speeder forward transition
     CHECKBOX_ITEM_COUNT
 } boxId_e;
 

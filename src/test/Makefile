@@ -76,6 +76,7 @@ autopilot_wing_unittest_DEFINES := \
 		USE_ACC=
 
 arming_prevention_unittest_SRC := \
+		$(USER_DIR)/flight/msp_motor_guard.c \
 		$(USER_DIR)/common/bitarray.c \
 		$(USER_DIR)/common/filter.c \
 		$(USER_DIR)/common/vector.c \
@@ -155,6 +156,8 @@ flash_w25q128fv_quadspi_unittest_DEFINES := \
 		USE_QUADSPI= \
 		USE_FLASH_QUADSPI= \
 		USE_FLASH_W25Q128FV=
+baro_step_filter_unittest_SRC := \
+		$(USER_DIR)/sensors/baro_step_filter.c
 
 baro_bmp085_unittest_SRC := \
 		$(USER_DIR)/drivers/barometer/barometer_bmp085.c
@@ -405,6 +408,83 @@ flight_mixer_wing_unittest_DEFINES := \
 		USE_ALTITUDE_HOLD=
 
 
+motor_endpoints_unittest_SRC := \
+		$(USER_DIR)/drivers/motor.c \
+		$(USER_DIR)/drivers/dshot.c \
+		$(USER_DIR)/build/atomic.c \
+		$(USER_DIR)/pg/pg.c \
+		$(USER_DIR)/common/crc.c \
+		$(USER_DIR)/common/streambuf.c
+
+motor_endpoints_unittest_DEFINES := \
+		USE_MOTOR= \
+		USE_DSHOT= \
+		USE_PWM_OUTPUT=
+
+
+msp_motor_guard_unittest_SRC := \
+		$(USER_DIR)/flight/msp_motor_guard.c
+
+
+motor_health_unittest_SRC := \
+		$(USER_DIR)/flight/motor_health.c
+
+motor_health_unittest_DEFINES := \
+		USE_MOTOR_HEALTH= \
+		MOTOR_HEALTH_PURE=
+
+
+speeder_unittest_SRC := \
+		$(USER_DIR)/flight/speeder.c \
+		$(USER_DIR)/pg/speeder.c \
+		$(USER_DIR)/pg/pg.c \
+		$(USER_DIR)/common/crc.c \
+		$(USER_DIR)/common/streambuf.c \
+		$(USER_DIR)/build/debug.c \
+		$(USER_DIR)/common/maths.c
+
+speeder_unittest_DEFINES := \
+		USE_SPEEDER=
+
+
+power_guard_unittest_SRC := \
+		$(USER_DIR)/flight/power_guard.c \
+		$(USER_DIR)/pg/power_guard.c \
+		$(USER_DIR)/pg/pg.c \
+		$(USER_DIR)/common/crc.c \
+		$(USER_DIR)/common/streambuf.c \
+		$(USER_DIR)/build/debug.c \
+		$(USER_DIR)/common/maths.c
+
+power_guard_unittest_DEFINES := \
+		USE_POWER_GUARD= \
+		USE_DSHOT= \
+		USE_DSHOT_TELEMETRY= \
+		USE_ESC_SENSOR=
+
+
+dshot_telemetry_unittest_SRC := \
+		$(USER_DIR)/drivers/dshot.c \
+		$(USER_DIR)/common/filter.c \
+		$(USER_DIR)/common/maths.c
+
+dshot_telemetry_unittest_DEFINES := \
+		USE_DSHOT= \
+		USE_DSHOT_TELEMETRY=
+
+battery_guard_unittest_SRC := \
+		$(USER_DIR)/flight/battery_guard.c \
+		$(USER_DIR)/pg/battery_guard.c \
+		$(USER_DIR)/pg/pg.c \
+		$(USER_DIR)/common/crc.c \
+		$(USER_DIR)/common/streambuf.c \
+		$(USER_DIR)/common/maths.c
+
+battery_guard_unittest_DEFINES := \
+		USE_BATTERY_GUARD= \
+		USE_GPS_RESCUE=
+
+
 gps_conversion_unittest_SRC := \
 		$(USER_DIR)/common/gps_conversion.c
 
@@ -507,6 +587,9 @@ else
 msp_reboot_unittest_LDFLAGS := -Wl,--gc-sections
 endif
 
+bus_i2c_errors_unittest_SRC := \
+		$(USER_DIR)/common/maths.c
+
 osd_unittest_SRC := \
 		$(USER_DIR)/osd/osd.c \
 		$(USER_DIR)/osd/osd_elements.c \
@@ -522,6 +605,9 @@ osd_unittest_SRC := \
 
 osd_unittest_DEFINES := \
 		USE_OSD= \
+		USE_POWER_GUARD= \
+		USE_BATTERY_GUARD= \
+		USE_MOTOR_HEALTH= \
 		USE_GPS= \
 		USE_RTC_TIME= \
 		USE_ADC_INTERNAL=
@@ -726,6 +812,8 @@ telemetry_crsf_unittest_SRC := \
 		$(USER_DIR)/fc/runtime_config.c
 
 telemetry_crsf_unittest_DEFINES := \
+		USE_CRSF_ESC_TEMP= \
+		USE_ESC_SENSOR= \
 		FLASH_SIZE=128 \
 		USE_POSITION_HOLD \
 		__TARGET__="TEST" \
@@ -773,7 +861,8 @@ telemetry_mavlink_mission_unittest_SRC := \
 		$(USER_DIR)/telemetry/mavlink_mission.c \
 		$(USER_DIR)/telemetry/mavlink_helpers.c \
 		$(USER_DIR)/pg/flight_plan.c \
-		$(USER_DIR)/pg/autopilot.c
+		$(USER_DIR)/pg/autopilot.c \
+		$(USER_DIR)/pg/mav_mission.c
 
 telemetry_mavlink_mission_unittest_DEFINES := \
 		USE_GPS= \
@@ -787,7 +876,8 @@ telemetry_mavlink_mission_wing_unittest_SRC := \
 		$(USER_DIR)/telemetry/mavlink_mission.c \
 		$(USER_DIR)/telemetry/mavlink_helpers.c \
 		$(USER_DIR)/pg/flight_plan.c \
-		$(USER_DIR)/pg/autopilot.c
+		$(USER_DIR)/pg/autopilot.c \
+		$(USER_DIR)/pg/mav_mission.c
 
 telemetry_mavlink_mission_wing_unittest_DEFINES := \
 		USE_WING= \
@@ -1055,7 +1145,8 @@ mavlink_mission_unittest_SRC := \
 		$(USER_DIR)/telemetry/mavlink_mission.c \
 		$(USER_DIR)/telemetry/mavlink_helpers.c \
 		$(USER_DIR)/pg/autopilot.c \
-		$(USER_DIR)/pg/flight_plan.c
+		$(USER_DIR)/pg/flight_plan.c \
+		$(USER_DIR)/pg/mav_mission.c
 
 mavlink_mission_unittest_DEFINES := \
 		USE_GPS= \
@@ -1071,6 +1162,7 @@ usb_vcp_tx_drain_unittest_SRC := \
 		$(TEST_DIR)/usb_vcp_tx_drain_test_support.c
 
 vtx_unittest_SRC := \
+		$(USER_DIR)/flight/msp_motor_guard.c \
 		$(USER_DIR)/fc/core.c \
 		$(USER_DIR)/fc/dispatch.c \
 		$(USER_DIR)/fc/rc_controls.c \

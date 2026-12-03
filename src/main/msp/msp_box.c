@@ -105,7 +105,9 @@ static const box_t boxes[CHECKBOX_ITEM_COUNT] = {
     { .boxId = BOXCHIRP, .boxName = "CHIRP", .permanentId = 55},
     { .boxId = BOXAUTOPILOT, .boxName = "AUTOPILOT", .permanentId = 56},
     { .boxId = BOXWPCAPTURE, .boxName = "WP CAPTURE", .permanentId = 57},
-    { .boxId = BOXLAUNCH, .boxName = "LAUNCH", .permanentId = 58}
+    { .boxId = BOXLAUNCH, .boxName = "LAUNCH", .permanentId = 58},
+    // TrueGlide additions, kept far from the Betaflight range to avoid collisions
+    { .boxId = BOXSPEEDER, .boxName = "SPEEDER", .permanentId = 120},
 };
 
 // mask of enabled IDs, calculated on startup based on enabled features. boxId_e is used as bit index
@@ -279,6 +281,12 @@ void initActiveBoxIds(void)
 #endif
 
     BME(BOXFAILSAFE);
+
+#ifdef USE_SPEEDER
+    if (sensors(SENSOR_ACC)) {
+        BME(BOXSPEEDER);
+    }
+#endif
 
     if (mixerConfig()->mixerMode == MIXER_FLYING_WING || mixerConfig()->mixerMode == MIXER_AIRPLANE || mixerConfig()->mixerMode == MIXER_CUSTOM_AIRPLANE) {
         BME(BOXPASSTHRU);

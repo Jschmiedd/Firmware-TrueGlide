@@ -170,6 +170,15 @@
 #define PG_LAUNCH_WING_CONFIG       570
 #define PG_AUTOPILOT_WING           571
 
+// TrueGlide additions, kept far from the Betaflight range to avoid collisions
+#define PG_POWER_GUARD_CONFIG       3000
+#define PG_SPEEDER_CONFIG           3001
+#define PG_MOTOR_HEALTH_CONFIG      3002
+#define PG_MAV_MISSION_CONFIG       3003
+// 3004: former TrueGlide pusher configuration (removed), not to be reused
+#define PG_TF_TELEMETRY_CONFIG      3005
+#define PG_BATTERY_GUARD_CONFIG     3006
+
 // TODO TBC
 #define PG_DISPLAY_PORT_FBOSD_CONFIG 566
 

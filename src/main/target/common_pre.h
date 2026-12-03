@@ -347,6 +347,47 @@
 
 #endif // !defined(CLOUD_BUILD)
 
+// TrueGlide: ESC temperature / battery current throttle guard (off by default).
+// Small (about 1 KB), so it is built for every target, whatever the flash size.
+#define USE_POWER_GUARD
+// TrueGlide: battery guard (arming refused below a cell voltage, return home on a low battery), off by default
+#define USE_BATTERY_GUARD
+
+// TrueGlide: speeder forward transition in ANGLE mode (only active with a SPEEDER switch)
+#define USE_SPEEDER
+
+// TrueGlide: ESC temperatures sent to the radio over CRSF / ELRS (crsf_tlm_esc_temp, off by default)
+#define USE_CRSF_ESC_TEMP
+
+// TrueGlide: Caddx GM3 camera gimbal driver (serial). Inactive until a serial port is set to the GIMBAL function.
+// Left out of F411 boards and of the TRUENAV_LIGHT model, the tightest in flash.
+#if (TARGET_FLASH_SIZE > 512 || defined(STM32F722xx)) && !defined(TRUEGLIDE_NAV_LIGHT)
+#define USE_GIMBAL
+#endif
+
+// TrueGlide: DShot telemetry fallback and motor desync recovery (both off by default)
+#define USE_MOTOR_HEALTH
+
+// TrueGlide TRUENAV / TRUENAV_LIGHT models (make MODELE=TRUENAV or TRUENAV_LIGHT): full GPS navigation on every board, including the
+// mission engine (AUTOPILOT mode, waypoints, MAVLink mission upload) that Betaflight only builds for SITL. Nothing
+// changes in flight until a navigation mode is put on a switch.
+#if defined(TRUEGLIDE_NAV)
+#define USE_FLIGHT_PLAN
+#define TRUEGLIDE_FLIGHT_PLAN
+#if !defined(USE_GPS)
+#define USE_GPS
+#endif
+#if !defined(USE_ALTITUDE_HOLD)
+#define USE_ALTITUDE_HOLD
+#endif
+#if !defined(USE_POSITION_HOLD)
+#define USE_POSITION_HOLD
+#endif
+#if defined(USE_TELEMETRY) && !defined(USE_TELEMETRY_MAVLINK)
+#define USE_TELEMETRY_MAVLINK
+#endif
+#endif
+
 #if defined(USE_LED_STRIP_64) && !defined(USE_LED_STRIP)
 #define USE_LED_STRIP
 #endif
@@ -374,9 +415,13 @@
 
 #define USE_HUFFMAN
 
-#define PID_PROFILE_COUNT 4
+// TrueGlide : 6 profils PID et 6 profils de rates (Betaflight : 4). Une configuration enregistrée avec 4 profils
+// garde ses 4 profils ; les profils 5 et 6 démarrent avec les valeurs par défaut (pgLoad copie la partie commune).
+#ifndef PID_PROFILE_COUNT
+#define PID_PROFILE_COUNT 6
+#endif
 #ifndef CONTROL_RATE_PROFILE_COUNT
-#define CONTROL_RATE_PROFILE_COUNT 4 // or maybe 6
+#define CONTROL_RATE_PROFILE_COUNT 6
 #endif
 #define BATTERY_PROFILE_COUNT 3
 

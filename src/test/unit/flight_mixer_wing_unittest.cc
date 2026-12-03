@@ -116,6 +116,10 @@ extern "C" {
     bool motorIsEnabled(void) { return true; }
     bool motorIsMotorEnabled(unsigned) { return true; }
     uint16_t motorConvertToExternal(float motorValue) { return motorValue; }
+    // TrueGlide: MSP motor guard (flight/msp_motor_guard.c, mixer_init.c)
+    uint32_t millis(void) { return 0; }
+    bool mspMotorGuardExpired(uint32_t) { return false; }
+    void mixerResetDisarmedMotors(void) {}
 }
 
 class MixerWingTest : public ::testing::Test {

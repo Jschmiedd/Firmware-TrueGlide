@@ -56,6 +56,9 @@
 #include "flight/flight_plan_capture.h"
 #include "flight/flight_plan_nav.h"
 #include "flight/pos_hold.h"
+#include "flight/power_guard.h"
+#include "flight/battery_guard.h"
+#include "flight/motor_health.h"
 
 #include "io/beeper.h"
 
@@ -353,6 +356,20 @@ void renderOsdWarning(char *warningText, bool *blinking, uint8_t *displayAttr)
         return;
     }
 
+#ifdef USE_BATTERY_GUARD
+    // TrueGlide: return home on a low battery (battery_rth_cell_voltage). After LAND NOW: « BAT RTH N/A » stays true
+    // while the voltage is low, it must never hide LAND NOW; before LOW BATTERY, which is always true at that point.
+    if (osdWarnGetState(OSD_WARNING_BATTERY_WARNING) && ARMING_FLAG(ARMED)) {
+        const batteryRthState_e rth = batteryGuardRthState();
+        if (rth == BATTERY_RTH_ACTIVE || rth == BATTERY_RTH_UNAVAILABLE) {
+            tfp_sprintf(warningText, rth == BATTERY_RTH_ACTIVE ? "BAT RTH" : "BAT RTH N/A");
+            *displayAttr = DISPLAYPORT_SEVERITY_CRITICAL;
+            *blinking = true;
+            return;
+        }
+    }
+#endif
+
     if (osdWarnGetState(OSD_WARNING_LOAD) && (getArmingDisableFlags() & ARMING_DISABLED_LOAD)) {
         tfp_sprintf(warningText, "CPU OVERLOAD");
         *displayAttr = DISPLAYPORT_SEVERITY_CRITICAL;
@@ -523,6 +540,43 @@ void renderOsdWarning(char *warningText, bool *blinking, uint8_t *displayAttr)
         *blinking = true;
         return;
     }
+
+    // TrueGlide: motor restart and power guard messages come after the Betaflight flight warnings (LAND NOW, link, rescue,
+    // autopilot abort, LOW BATTERY) so they never hide them: the power guard can last tens of seconds
+#ifdef USE_BATTERY_GUARD
+    // TrueGlide: the pilot cancelled the low-battery return with the sticks: say so, the battery is still low
+    if (osdWarnGetState(OSD_WARNING_BATTERY_WARNING) && ARMING_FLAG(ARMED) && batteryGuardRthCancelledRecently(millis())) {
+        tfp_sprintf(warningText, "BAT RTH OFF");
+        *displayAttr = DISPLAYPORT_SEVERITY_WARNING;
+        return;
+    }
+#endif
+
+#ifdef USE_MOTOR_HEALTH
+    // TrueGlide: a stalled or desynced motor was just restarted (motor_desync_recovery)
+    if (osdWarnGetState(OSD_WARNING_MOTOR_RESTART) && ARMING_FLAG(ARMED)) {
+        const int motor = motorHealthRecentRestart(millis());
+        if (motor >= 0) {
+            tfp_sprintf(warningText, "M%d RESTART", motor + 1);
+            *displayAttr = DISPLAYPORT_SEVERITY_WARNING;
+            *blinking = true;
+            return;
+        }
+    }
+#endif
+
+#ifdef USE_POWER_GUARD
+    // TrueGlide: throttle limited by the power guard (power_guard_esc_temp / power_guard_current)
+    if (osdWarnGetState(OSD_WARNING_POWER_GUARD) && ARMING_FLAG(ARMED)) {
+        const powerGuardLimitReason_e reason = powerGuardGetLimitReason();
+        if (reason != POWER_GUARD_LIMIT_NONE) {
+            tfp_sprintf(warningText, "%s %d%%", reason == POWER_GUARD_LIMIT_TEMPERATURE ? "ESC HOT" : "AMP LIM",
+                        (int)lrintf(powerGuardGetThrottleCap() * 100));
+            *displayAttr = DISPLAYPORT_SEVERITY_WARNING;
+            return;
+        }
+    }
+#endif
 
     // Show warning if mah consumed is over the configured limit
     const uint16_t capacityAlarm = osdGetCapacityAlarm();

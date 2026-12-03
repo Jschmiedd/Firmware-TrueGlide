@@ -225,6 +225,8 @@ typedef enum {
     DEBUG_AUTOPILOT_LANDING,
     DEBUG_UART_BIDIR,
     DEBUG_PB04,
+    DEBUG_POWER_GUARD,
+    DEBUG_MOTOR_HEALTH,
     DEBUG_COUNT
 } debugType_e;
 

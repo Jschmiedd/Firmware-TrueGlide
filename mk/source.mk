@@ -49,6 +49,12 @@ PG_SRC = \
             pg/sdio.c \
             pg/serial_uart.c \
             pg/stats.c \
+            pg/power_guard.c \
+            pg/battery_guard.c \
+            pg/speeder.c \
+            pg/tf_telemetry.c \
+            pg/mav_mission.c \
+            pg/motor_health.c \
             pg/timerio.c \
             pg/timerup.c \
             pg/usb.c \
@@ -182,6 +188,11 @@ COMMON_SRC = \
             flight/landing_wing.c \
             flight/launch_wing.c \
             flight/mixer.c \
+            flight/power_guard.c \
+            flight/battery_guard.c \
+            flight/speeder.c \
+            flight/motor_health.c \
+            flight/msp_motor_guard.c \
             flight/mixer_init.c \
             flight/mixer_tricopter.c \
             flight/nav_trail.c \
@@ -289,6 +300,7 @@ COMMON_SRC = \
             sensors/barometer.c \
             sensors/pitot.c \
             drivers/pitot/pitot_ms4525.c \
+            sensors/baro_step_filter.c \
             sensors/rangefinder.c \
             sensors/opticalflow.c \
             telemetry/telemetry.c \
