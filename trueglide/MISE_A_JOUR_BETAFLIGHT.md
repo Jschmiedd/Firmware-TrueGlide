@@ -1,6 +1,6 @@
 # TRUEGLIDE : procédure de mise à jour depuis Betaflight
 
-Document du 10/11/2026. À lire au début de chaque mise à jour TRUEGLIDE.
+Document du 10/11/2026, complété le 03/12/2026 (partie 9 : automatisation). À lire au début de chaque mise à jour TRUEGLIDE.
 Il s'applique au firmware (`Jschmiedd/Firmware-TrueGlide`), au logiciel (`Jschmiedd/TrueGlide-Configurator`) et au site.
 
 ## 1. Principe
@@ -108,5 +108,52 @@ limite power_guard), `msp/msp.c` (garde moteur, MSP_SET_MOTOR), `fc/core.c` (arm
 - Rien de publié sur /app/ ni dans `firmware/` sans le OUI de l'audit et de Johann.
 - Une fonction qui agit en vol reste désactivée par défaut, tant qu'elle n'a pas été essayée en vol.
 - Notes de version honnêtes : ce qui est essayé, ce qui ne l'est pas (« version d'essai »).
-- Commits avec `[skip ci]`, à l'identité TrueGlide, sans identifiant de modèle d'IA ; aucun secret affiché ; rien d'un
-  autre produit dans TRUEGLIDE.
+- Commits avec `[skip ci]`, à l'identité « Jschmiedd <242924782+Jschmiedd@users.noreply.github.com> » (décision de
+  Johann du 01/12/2026), sans identifiant de modèle d'IA ; aucun secret affiché ; rien d'un autre produit dans TRUEGLIDE.
+
+## 9. Automatisation (03/12/2026)
+
+### 9.1 Être prévenu tout seul
+- `trueglide/BASE_BETAFLIGHT` contient la base actuelle (aujourd'hui `2026.6.2`). On la change à la publication de chaque
+  mise à jour sur /app/.
+- Le workflow `.github/workflows/surveille-betaflight.yml` regarde chaque lundi la dernière version de Betaflight. Si elle
+  est plus récente que la base, il ouvre **une seule** issue « Betaflight X est sorti » dans ce dépôt. GitHub l'envoie
+  par e-mail. Il ne construit rien et ne change aucune branche.
+- Le « Watch → Releases » de la partie 3 reste utile en plus.
+
+### 9.2 Rapport avant la fusion (une commande)
+```
+trueglide/outils/maj_betaflight.sh <nouvelle version> <base actuelle>    # ex. 2026.12.1 2026.6.2
+```
+Fusion d'essai en mémoire (`git merge-tree`), dans un dépôt temporaire supprimé à la fin : rien n'est écrit dans le
+dépôt (ni branche, ni étiquette, ni remote). Le rapport donne : les fichiers en conflit, les
+fichiers changés par TrueGlide **et** par Betaflight (à relire même sans conflit), les numéros de réglages en double
+dans `pg_ids.h`, et les titres des changements Betaflight sur ces fichiers. Le rapport va dans le suivi privé
+(TrueGlide-Controle). Pour le logiciel : ajouter l'adresse du dépôt `betaflight-configurator` en 3e argument.
+Premier rapport (03/12/2026, 77f9d43 sur 2026.12.1, base de fusion 2026.6.2) : 18 fichiers en conflit, 49 fichiers à relire, aucun numéro en
+double.
+
+### 9.3 Lancer la mise à jour : une discussion dédiée
+Johann ouvre une nouvelle discussion « TRUEGLIDE <version> : mise à jour sur Betaflight <version> » et lui donne :
+1. ce document et le rapport de 9.2 ;
+2. la liste des fonctions TrueGlide à reporter (parties 4 et 5 du suivi `ETAT.md`) ;
+3. ses règles : auteur des commits, `[skip ci]`, auditeur, OUI écrit avant tout push.
+La discussion de maintenance garde la version en service et répond aux questions de la nouvelle.
+
+### 9.4 Avant de commencer : contrôle de la version en service
+- Tous les travaux en cours sur la version actuelle sont **poussés, audités et notés** dans `ETAT.md` (ou abandonnés
+  par écrit).
+- Les fiches en attente sur la version actuelle sont **faites** (elles valident le logiciel et la méthode), ou
+  marquées « à refaire sur la nouvelle version ».
+- La liste des changements Betaflight qui touchent TrueGlide (notes de version) est dans le suivi privé.
+
+### 9.5 Jusqu'au firmware d'essai, sans erreur
+On répète cette boucle jusqu'à **zéro erreur** :
+1. construction `-Werror` (CI, toutes les cartes), `make test`, `npx vitest run`, `npx eslint` : tout vert ;
+2. simulateur (partie 5, n° 6) ;
+3. audit indépendant : constats → corrections → nouvel audit, jusqu'au OUI sans constat ouvert.
+Puis : firmware d'essai + /test/ (le firmware d'essai ne vole **jamais**), et une **fiche au banc** prête (modèle des fiches : `outils/fiche_essai_pdf.py` du
+suivi privé). Les fiches déjà validées sur l'ancienne version sont refaites en **version courte** (étapes qui dépendent
+du firmware : MSP, CLI, ports, profils).
+La fusion de la branche de mise à jour vers `main` se fait seulement avec le **OUI écrit de Johann**, après le OUI de
+l'audit.
