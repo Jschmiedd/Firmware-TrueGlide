@@ -1,6 +1,6 @@
 # TrueGlide Studio
 
-Logiciel de réglage pour le firmware TrueGlide (base Betaflight 2026.6.2). Une seule page : ouvrir
+Logiciel de réglage pour le firmware TrueGlide (base Betaflight 2026.12.1). Une seule page : ouvrir
 `index.html` d'un double-clic (Chrome, Edge ou Firefox), rien à installer. La carte de l'onglet Navigation a besoin
 d'Internet ; sans connexion, le tableau des points fonctionne seul.
 
@@ -44,7 +44,7 @@ d'Internet ; sans connexion, le tableau des points fonctionne seul.
 - **Fichier du calculateur TALKTRUE FPV XRIG** : le calculateur exporte un `.json` au format propre à TrueGlide
   `talktrue-trueglide-studio` (format propre à TrueGlide ; un autre format de fichier n'est pas pris en charge). Studio l'ouvre comme un fichier drone et
   remplit le formulaire (voir « Format du calculateur » plus bas).
-- **Navigation GPS** : mission par points (mode AUTOPILOT de Betaflight 2026.6), retour GPS, barrière virtuelle.
+- **Navigation GPS** : mission par points (mode AUTOPILOT de Betaflight, depuis 2026.6), retour GPS, barrière virtuelle.
   Il produit les commandes `waypoint` exactes du firmware (altitudes converties au-dessus du niveau de la mer).
 
 ## D'où viennent les chiffres
