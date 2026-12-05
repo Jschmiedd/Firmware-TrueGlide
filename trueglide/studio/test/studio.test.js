@@ -395,10 +395,10 @@ test('la base connaît tous les réglages du firmware, textes et tableaux compri
 
 test('la conversion garde les noms, l\'étalonnage et les réglages radio', () => {
   const diff = '# Betaflight / STM32F405 (S405) 2025.12.2\nset acc_calibration = 0,9,12,1\nset craft_name = Drone1\n' +
-    'set pilot_name = SLAYER\nset expresslrs_uid = 1,2,3,4,5,6\nprofile 0\nset profile_name = LAUNCH';
+    'set pilot_name = PILOTE1\nset expresslrs_uid = 1,2,3,4,5,6\nprofile 0\nset profile_name = LAUNCH';
   const r = A.migrer(diff, DB);
   assert.deepEqual(r.retires, []);
-  for (const l of ['set acc_calibration = 0,9,12,1', 'set craft_name = Drone1', 'set pilot_name = SLAYER',
+  for (const l of ['set acc_calibration = 0,9,12,1', 'set craft_name = Drone1', 'set pilot_name = PILOTE1',
     'set expresslrs_uid = 1,2,3,4,5,6', 'set profile_name = LAUNCH']) assert.ok(r.lignes.includes(l), l);
 });
 

@@ -474,4 +474,4 @@ pas sous GPL : il peut être affiché avec TrueGlide, pas réutilisé pour un au
 Sécurité : vérifier chaque réglage, essayer d'abord hélices retirées, puis en vol dans un lieu dégagé. Le pilote reste
 seul responsable de son drone et du respect de la réglementation de son pays (en Suisse : OFAC ; en France : DGAC).
 
-Contact : TalkTrueFPV, talktruefpv@gmail.com.
+Contact : TalkTrueFPV, par un signalement GitHub (https://github.com/Jschmiedd/Firmware-TrueGlide/issues).
