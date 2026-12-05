@@ -51,4 +51,4 @@ auteurs et les mentions de copyright. Betaflight et les autres marques citées a
 TrueGlide n'est ni affilié au projet Betaflight ni approuvé par lui. Le logo TrueGlide / Talk True FPV n'est pas sous
 GPL : il ne doit pas être réutilisé pour un autre produit.
 
-Contact : TalkTrueFPV, talktruefpv@gmail.com.
+Contact : TalkTrueFPV, par un signalement GitHub : https://github.com/Jschmiedd/Firmware-TrueGlide/issues.
