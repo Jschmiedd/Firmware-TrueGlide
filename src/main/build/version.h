@@ -42,8 +42,9 @@
 // The month the release is made
 #define FC_VERSION_MONTH            12
 // Set by the Makefile from a YYYY.MM.N release tag on HEAD that matches the year and month above
+// TrueGlide: its commits carry no Betaflight tag, so the number follows the Betaflight base (2026.12.1) here
 #ifndef FC_VERSION_PATCH_LEVEL
-#define FC_VERSION_PATCH_LEVEL      0
+#define FC_VERSION_PATCH_LEVEL      1
 #endif
 #define FC_VERSION_SUFFIX
 
